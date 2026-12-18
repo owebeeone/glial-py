@@ -125,3 +125,46 @@ def test_declaration():
     decl.shape = api.Shape.log
     with pytest.raises(ValueError):
         Scope.from_decl(decl, "X")
+
+
+@pytest.mark.parametrize("encoding", ["cbor", "json"])
+def test_nested(tmp_path, encoding):
+    async def run():
+        seen = []
+        app = Runtime(Store(tmp_path, encoding))
+        b = app.bind(X, {"x": 1}, seen.append, persist=JSON)
+        b.set({"x": True})
+        assert len(seen) == 2 and seen[-1]["x"] is True
+        app.close()
+        assert Store(tmp_path, encoding).read(X.address(), JSON, None)["x"] is True
+
+    asyncio.run(run())
+
+
+def test_uncertain_retry(tmp_path, monkeypatch):
+    def fail(path):
+        raise OSError("directory sync")
+
+    async def run():
+        app = Runtime(Store(tmp_path))
+        b = app.bind(X, 0, print, persist=JSON)
+        b.set(1)
+        with monkeypatch.context() as patch:
+            patch.setattr("glial.storage.sync_directory", fail)
+            with pytest.raises(OSError):
+                b.set(2)
+        assert Store(tmp_path).read(X.address(), JSON, None) == 2
+        b.set(1)
+        app.close()
+        assert Store(tmp_path).read(X.address(), JSON, None) == 1
+
+    asyncio.run(run())
+
+
+def test_bad_types(tmp_path):
+    store = Store(tmp_path, "json")
+    raw = b'{"entries":[{"codec":42,"key":"a","payload":""}],"version":"1"}'
+    store.path.write_bytes(raw)
+    with pytest.raises(ValueError):
+        store.write("b", JSON, 1)
+    assert store.path.read_bytes() == raw

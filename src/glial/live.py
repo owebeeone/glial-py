@@ -15,7 +15,7 @@ from websockets.asyncio.client import connect
 from websockets.protocol import State
 
 from . import Binding
-from .storage import json_bytes
+from .storage import json_bytes, sync_directory
 
 SERVICE = "assistance.session.v1"
 DIRECTORY = "assistance.directory.v1"
@@ -52,6 +52,8 @@ def _allocate(config, generation):
                 os.fsync(f.fileno())
         except FileExistsError:
             continue
+        sync_directory(root)
+        sync_directory(root.parent)
         return host["nodeUrl"], host["directoryShare"], route
     raise RuntimeError("route capacity exhausted, provision a fresh runtime")
 
@@ -80,10 +82,12 @@ class Supplier:
                 raise ValueError("expected bindings for this document")
             binding._runtime._check()
             self._scalar(binding.value)
+        # A stable ID asks the MCP bridge to resume an older grant.
+        self._label = supplier
         self._identity = dict(
             application=application,
             workspace=workspace,
-            supplier=supplier,
+            supplier=f"{supplier}-{uuid4()}",
             generation=str(uuid4()),
         )
         self._ws = self._task = self._offer = None
@@ -221,7 +225,7 @@ class Supplier:
                 version=1,
                 identity=self._identity,
                 share=self._share,
-                label=self._identity["supplier"],
+                label=self._label,
                 capabilities=json_bytes(CAPS),
                 expires=self._expiry,
             ),

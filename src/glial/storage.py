@@ -30,6 +30,15 @@ def json_bytes(value):
 JSON = Codec("json/v1", json_bytes, json.loads)
 
 
+def sync_directory(path):
+    if hasattr(os, "O_DIRECTORY"):
+        fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
 class Store:
     def __init__(self, directory, encoding="cbor"):
         if encoding not in ("cbor", "json"):
@@ -55,6 +64,14 @@ class Store:
             data = codec.decode(SCHEMA, "Snapshot", raw)
         if data["version"] != 1:
             raise ValueError("unsupported snapshot version")
+        for entry in data["entries"]:
+            if (
+                type(entry["key"]) is not str
+                or type(entry["codec"]) is not str
+                or not entry["codec"]
+                or type(entry["payload"]) is not bytes
+            ):
+                raise ValueError("invalid snapshot entry")
         rows = {e["key"]: Entry(**e) for e in data["entries"]}
         if self._dump(rows) != raw:
             raise ValueError("duplicate or noncanonical snapshot")
@@ -105,11 +122,6 @@ class Store:
                     tmp.flush()
                     os.fsync(tmp.fileno())
                 os.replace(tmp.name, self.path)
-                if hasattr(os, "O_DIRECTORY"):
-                    fd = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY)
-                    try:
-                        os.fsync(fd)
-                    finally:
-                        os.close(fd)
+                sync_directory(self.path.parent)
             finally:
                 Path(tmp.name).unlink(missing_ok=True)

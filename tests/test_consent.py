@@ -90,3 +90,26 @@ def test_capacity(tmp_path):
         runtime.close()
 
     asyncio.run(run())
+
+
+def test_allocation_barriers(tmp_path, monkeypatch):
+    from glial.live import _allocate
+
+    config = tmp_path / "config.json"
+    config.write_text(
+        json.dumps(dict(routes=["a", "b"], directoryShare="d", nodeUrl="unused"))
+    )
+    events = []
+
+    def barrier(directory):
+        events.append(directory)
+        if directory == tmp_path:
+            raise OSError("sync failed")
+
+    monkeypatch.setattr("glial.live.sync_directory", barrier)
+    with pytest.raises(OSError):
+        _allocate(config, "X")
+    assert events == [tmp_path / "allocations", tmp_path]
+    monkeypatch.setattr("glial.live.sync_directory", events.append)
+    assert _allocate(config, "Y")[-1] == "b"
+    assert events[2:] == events[:2]

@@ -94,11 +94,33 @@ async def session(root):
             assert (await call("readState", token=token))["payload"]["state"] == {
                 "count": 2
             }
+            await supplier.stop()
+            value.close()
+            value = runtime.bind(Scope("field", "Y"), 3, lambda _: None)
+            supplier = Supplier("app", "workspace", "supplier", "Y", {"count": value})
+            await supplier.start(config, env["WIRE"], env["ASSISTANCE"])
+            for _ in range(100):
+                ads = (await call("listSessions"))["sessions"]
+                if len(ads) == 2:
+                    break
+                await asyncio.sleep(0.01)
+            (fresh,) = [a for a in ads if a["sessionKey"] != ad["sessionKey"]]
+            assert fresh["label"] == ad["label"]
+            assert fresh["identity"]["supplier"] != ad["identity"]["supplier"]
+            assert (await call("readState", token=token))["status"] != "observed"
+            new = (await call("requestPairing", sessionKey=fresh["sessionKey"]))[
+                "token"
+            ]
+            supplier.accept(new)
+            assert (await call("pairingStatus", token=new))["status"] == "accepted"
+            assert (await call("readState", token=new))["payload"]["state"] == {
+                "count": 3
+            }
             node.terminate()
             await node.wait()
             await supplier._task
             assert not supplier._active() and supplier._offer is None
-            assert value.value == 2
+            assert value.value == 3
     finally:
         await supplier.stop()
         runtime.close()

@@ -50,6 +50,16 @@ class _Cell:
     error: Exception | None = None
 
 
+def _same(a, b):
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(_same(v, b[k]) for k, v in a.items())
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    return a == b
+
+
 class Runtime:
     def __init__(self, store: Store | None = None):
         self._loop = asyncio.get_running_loop()
@@ -109,14 +119,15 @@ class Runtime:
             )
 
     def _publish(self, scope, cell, value):
-        if (
-            cell.error is None
-            and type(value) is type(cell.value)
-            and value == cell.value
-        ):
+        if cell.error is None and _same(value, cell.value):
             return
         if cell.fmt is not None:
-            self._store.write(scope.address(), cell.fmt, value)
+            try:
+                self._store.write(scope.address(), cell.fmt, value)
+            except Exception as exc:
+                # Replacement can precede a failing directory sync.
+                cell.error = exc
+                raise
         cell.error = None
         cell.value = value
         self._notifying = True

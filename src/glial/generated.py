@@ -13,4 +13,3 @@ class Entry:
 class Snapshot:
     version: int
     entries: list[Entry]
-

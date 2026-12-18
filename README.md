@@ -52,11 +52,11 @@ Conflicting codec IDs fail closed. Keep the directory private and use a local
 filesystem supporting locking and atomic replacement. Directory sync runs
 where O_DIRECTORY is available. A post-replacement sync error may mean
 the data is already visible. Check before retrying. Direct failures raise.
-Source save errors reach the loop exception handler and Binding.value until
+Source save errors reach the loop exception handler. All save failures surface on Binding.value until
 a successful update. Close and rebind to reload the file. No cross-process
 live invalidation or conflict resolution is provided. Last successful write wins.
 Regenerate generated.py with `tautc gen src/glial/schema.py -l python --api-only -o build`,
-then copy build/python/api.py into src/glial/generated.py.
+then copy build/python/api.py into src/glial/generated.py and trim the trailing blank line.
 
 ## Live read-only assistance
 
@@ -98,6 +98,7 @@ selected binding also revokes access. Start a new Supplier and pair again.
 Sharing defaults off, works without storage, and exposes only selected JSON
 scalars (integers within JavaScript's safe range). Consumer IDs are protocol
 labels, not authenticated people. Keep the node and config private.
+The supplier argument is a display label. Each instance gets a unique wire ID.
 The bridge lists sessions for up to one hour, including stale advertisements.
 Use requestPairing, pairingStatus, readState and endPairing. Offers last up to
 60 seconds and grants up to five minutes within the advertisement lifetime.
