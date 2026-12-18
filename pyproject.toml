@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "glial-py"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["taut-proto>=0.10.1,<0.11", "filelock>=3.15"]
+
+[project.optional-dependencies]
+grip = ["grip-core-py"]
+live = ["websockets>=15,<18"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/glial"]
