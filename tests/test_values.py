@@ -168,3 +168,18 @@ def test_bad_types(tmp_path):
     with pytest.raises(ValueError):
         store.write("b", JSON, 1)
     assert store.path.read_bytes() == raw
+
+
+@pytest.mark.parametrize("encoding", ["json", "cbor"])
+def test_snapshot_from_taut_0101(tmp_path, encoding):
+    from pathlib import Path
+
+    fixture = Path(__file__).parent / "fixtures" / f"values-0.10.1.{encoding}"
+    snapshot = tmp_path / "glial.values"
+    snapshot.write_bytes(fixture.read_bytes())
+    store = Store(tmp_path, encoding)
+    key = Scope("test", "A", None, "").address()
+    value = store.read(key, JSON, None)
+    assert value == {"list": [1, False, "hello"]}
+    store.write(key, JSON, value)
+    assert snapshot.read_bytes() == fixture.read_bytes()

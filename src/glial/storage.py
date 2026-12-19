@@ -10,8 +10,7 @@ from pathlib import Path
 from filelock import FileLock
 from taut.wire import codec, jsoncodec
 
-from .generated import Entry, Snapshot
-from .schema import SCHEMA
+from .generated import SCHEMA, Entry, Snapshot
 
 
 @dataclass(frozen=True)

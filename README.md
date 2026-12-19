@@ -56,7 +56,7 @@ Source save errors reach the loop exception handler. All save failures surface o
 a successful update. Close and rebind to reload the file. No cross-process
 live invalidation or conflict resolution is provided. Last successful write wins.
 Regenerate generated.py with `tautc gen src/glial/schema.py -l python --api-only -o build`,
-then copy build/python/api.py into src/glial/generated.py and trim the trailing blank line.
+then copy build/python/api.py into src/glial/generated.py using taut-proto 0.12.1.
 
 ## Live read-only assistance
 
