@@ -1,10 +1,12 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "glial-py"
 version = "0.1.0"
+license = "LGPL-2.1-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = ["taut-proto>=0.12.1,<0.13", "filelock>=3.15"]
 

@@ -112,3 +112,7 @@ to include its declaration test. For the real integration test set GLADE_NODE
 to the executable, BRIDGE to the prepared MCP checkout with Node and tsx,
 WIRE and ASSISTANCE to the two IR paths above. The test provisions a
 temporary runtime and launches the node and stdio bridge on loopback.
+
+## License
+
+Python Glial is licensed under the [GNU Lesser General Public License, version 2.1 or later](LICENSE) (`LGPL-2.1-or-later`).
