@@ -5,6 +5,8 @@ build-backend = "hatchling.build"
 [project]
 name = "glial-py"
 version = "0.1.0"
+description = "Scoped persistent values for Python with optional GRIP bindings and live assistance."
+readme = "README.md"
 license = "LGPL-2.1-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"

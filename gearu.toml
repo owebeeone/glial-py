@@ -1,0 +1,16 @@
+[project]
+name = "glial-py"
+branch = "main"
+remote = "origin"
+tag_prefix = "v"
+github_repo = "owebeeone/glial-py"
+
+[python]
+version = "static"
+manifest = "pyproject.toml"
+
+[release]
+checks = [
+    ["uv", "run", "--no-project", "--python", "3.12", "python", "scripts/check_release.py"],
+]
+github_notes = "Python Glial {tag} provides scoped persistent values, optional GRIP bindings and read-only live assistance."

@@ -1,0 +1,68 @@
+name: Publish glial-py to PyPI
+
+on:
+  release:
+    types: [published]
+  # Manual runs verify the candidate but never upload to PyPI.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: glial-py-pypi
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Release checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.release.tag_name || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+
+      - name: Install build tools
+        run: python -m pip install uv==0.14.0
+      - name: Verify distributions, license, archive headers and installed package
+        run: python scripts/check_release.py --collect
+
+      - name: Retain the verified distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: glial-py-distributions
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish verified distributions to PyPI
+    if: github.event_name == 'release' && github.repository == 'owebeeone/glial-py'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    # The PyPI trusted publisher is configured with the "pypi" environment.
+    # This workflow uploads artifacts; it does not create tags or GitHub releases.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/glial-py/
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: glial-py-distributions
+          path: dist
+
+      - name: Publish using PyPI trusted publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          packages-dir: dist/
